@@ -77,7 +77,7 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
               <Link className="button button-dark" href="mailto:hello@travendor.id?subject=Inquiry%20Travendor">
                 Kirim Permintaan Penawaran
               </Link>
-              <Link className="button button-ghost" href={buildWhatsAppLink(vendor.name)}>
+              <Link className="button button-ghost" href={buildWhatsAppLink(vendor.name, vendor.waNumber)}>
                 Lanjut via WhatsApp
               </Link>
             </div>
@@ -113,7 +113,11 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
             />
             <div className="gallery-grid">
               {vendor.gallery.map((item, index) => (
-                <article className={`gallery-card tone-${item.tone} fade-up`} key={item.label} style={{ animationDelay: `${120 + index * 60}ms` }}>
+                <article
+                  className={`gallery-card tone-${item.tone} fade-up`}
+                  key={item.label}
+                  style={{ animationDelay: `${120 + index * 60}ms` }}
+                >
                   <span className="card-label">Preview</span>
                   <h3>{item.label}</h3>
                 </article>
@@ -136,7 +140,8 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
                 <p className="card-label">Inquiry context</p>
                 <h3>Lead masuk selalu terkait kebutuhan nyata buyer.</h3>
                 <p>
-                  Setelah inquiry terkirim, buyer dapat berpindah ke chat in-app atau WhatsApp sambil menjaga riwayat komunikasi tetap tercatat.
+                  Setelah inquiry terkirim, buyer dapat berpindah ke chat in-app atau WhatsApp sambil menjaga
+                  riwayat komunikasi tetap tercatat.
                 </p>
               </article>
             </div>
@@ -150,9 +155,13 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
             />
             <div className="timeline">
               {vendor.recentChat.map((message, index) => (
-                <article className={`timeline-item ${message.sender} fade-up`} key={`${message.time}-${index}`} style={{ animationDelay: `${120 + index * 60}ms` }}>
+                <article
+                  className={`timeline-item ${message.sender} fade-up`}
+                  key={`${message.time}-${index}`}
+                  style={{ animationDelay: `${120 + index * 60}ms` }}
+                >
                   <p className="card-label">
-                    {message.sender === "buyer" ? "Buyer" : "Vendor"} • {message.time}
+                    {message.sender === "buyer" ? "Buyer" : "Vendor"} - {message.time}
                   </p>
                   <p>{message.content}</p>
                 </article>

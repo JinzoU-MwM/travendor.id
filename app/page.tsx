@@ -90,7 +90,7 @@ export default function Home() {
             <form action="/vendors" className="search-panel" aria-label="Form pencarian vendor">
               <label>
                 <span>Layanan</span>
-                <input defaultValue="Sewa bus di Bali" name="q" type="text" />
+                <input defaultValue="Bus Bali" name="q" type="text" />
               </label>
               <label>
                 <span>Kategori</span>

@@ -922,7 +922,7 @@ li {
 }
 
 .faq-card[open] summary::after {
-  content: "−";
+  content: "-";
 }
 
 .faq-card summary::-webkit-details-marker {

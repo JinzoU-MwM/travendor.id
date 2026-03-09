@@ -26,6 +26,7 @@ export type Vendor = {
   categoryName: string;
   city: string;
   province: string;
+  waNumber: string;
   verified: boolean;
   premium: boolean;
   rating: number;
@@ -88,6 +89,7 @@ export const vendors: Vendor[] = [
     categoryName: "Transportasi",
     city: "Denpasar",
     province: "Bali",
+    waNumber: "628113330001",
     verified: true,
     premium: true,
     rating: 4.9,
@@ -148,6 +150,7 @@ export const vendors: Vendor[] = [
     categoryName: "Hotel & Venue",
     city: "Ubud",
     province: "Bali",
+    waNumber: "628113330002",
     verified: true,
     premium: true,
     rating: 4.8,
@@ -203,6 +206,7 @@ export const vendors: Vendor[] = [
     categoryName: "Perlengkapan",
     city: "Yogyakarta",
     province: "DI Yogyakarta",
+    waNumber: "628113330003",
     verified: true,
     premium: false,
     rating: 4.7,
@@ -258,6 +262,7 @@ export const vendors: Vendor[] = [
     categoryName: "Tour Guide",
     city: "Denpasar",
     province: "Bali",
+    waNumber: "628113330004",
     verified: true,
     premium: false,
     rating: 4.8,
@@ -313,6 +318,7 @@ export const vendors: Vendor[] = [
     categoryName: "Teknologi",
     city: "Jakarta",
     province: "DKI Jakarta",
+    waNumber: "628113330005",
     verified: false,
     premium: false,
     rating: 4.5,
@@ -368,6 +374,7 @@ export const vendors: Vendor[] = [
     categoryName: "Hotel & Venue",
     city: "Bandung",
     province: "Jawa Barat",
+    waNumber: "628113330006",
     verified: true,
     premium: true,
     rating: 4.9,
@@ -540,9 +547,16 @@ export function getRelatedVendors(slug: string, categorySlug: string) {
   return vendors.filter((vendor) => vendor.slug !== slug && vendor.categorySlug === categorySlug).slice(0, 3);
 }
 
-export function buildWhatsAppLink(vendorName: string) {
+export function buildWhatsAppLink(vendorName: string, waNumber: string) {
   const message = encodeURIComponent(`Halo ${vendorName}, saya ingin mendiskusikan kebutuhan vendor dari Travendor.`);
-  return `https://wa.me/6281234567890?text=${message}`;
+  return `https://wa.me/${waNumber}?text=${message}`;
+}
+
+function tokenizeSearchTerms(value: string) {
+  return value
+    .split(/\s+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 export function filterVendors(filters: {
@@ -556,15 +570,27 @@ export function filterVendors(filters: {
   const city = filters.city?.trim().toLowerCase() ?? "";
 
   return vendors.filter((vendor) => {
-    const matchesQuery =
-      query.length === 0 ||
-      [vendor.name, vendor.summary, vendor.city, vendor.categoryName, vendor.services.join(" ")]
-        .join(" ")
-        .toLowerCase()
-        .includes(query);
+    const haystack = [
+      vendor.name,
+      vendor.summary,
+      vendor.description,
+      vendor.city,
+      vendor.province,
+      vendor.categoryName,
+      vendor.services.join(" "),
+      vendor.highlights.join(" "),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    const queryTerms = tokenizeSearchTerms(query);
+    const matchesQuery = queryTerms.length === 0 || queryTerms.every((term) => haystack.includes(term));
 
     const matchesCategory = category.length === 0 || vendor.categorySlug === category;
-    const matchesCity = city.length === 0 || vendor.city.toLowerCase() === city;
+    const matchesCity =
+      city.length === 0 ||
+      vendor.city.toLowerCase() === city ||
+      vendor.province.toLowerCase() === city;
     const matchesVerified = !filters.verified || vendor.verified;
 
     return matchesQuery && matchesCategory && matchesCity && matchesVerified;
