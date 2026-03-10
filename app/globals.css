@@ -288,6 +288,29 @@ summary:focus-visible {
   background: rgba(255, 255, 255, 0.45);
 }
 
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.button-click-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transform: scale(0);
+  animation: ripple 600ms ease-out forwards;
+}
+
 .hero,
 .dashboard-layout,
 .results-layout,
