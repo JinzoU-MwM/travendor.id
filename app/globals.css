@@ -359,22 +359,27 @@ h1,
 .page-title {
   font-size: clamp(2.7rem, 5vw, 5.3rem);
   line-height: 0.95;
+  font-weight: 600;
 }
 
 h2 {
   font-size: clamp(2rem, 3vw, 3.2rem);
   line-height: 1;
+  font-weight: 550;
 }
 
 h3 {
   font-size: 1.45rem;
   line-height: 1.08;
+  font-weight: 525;
 }
 
 p,
 li {
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .hero-text,
