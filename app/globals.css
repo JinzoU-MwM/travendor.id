@@ -1094,3 +1094,139 @@ li {
     flex-direction: column;
   }
 }
+
+.stack-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.stack-form label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.form-textarea {
+  min-height: 8rem;
+  resize: vertical;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(53, 42, 31, 0.12);
+  background: rgba(255, 248, 239, 0.82);
+  color: inherit;
+  font: inherit;
+}
+
+.inline-forms {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.inline-forms form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.inline-forms input {
+  flex: 1 1 12rem;
+}
+
+.pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.pagination-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.pagination-placeholder {
+  min-width: 1px;
+}
+
+.compact-timeline {
+  margin-top: 1rem;
+}
+
+@media (max-width: 720px) {
+  .pagination-row,
+  .pagination-actions,
+  .inline-forms form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+
+.workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 250, 244, 0.88);
+  color: var(--muted);
+  box-shadow: var(--shadow-soft);
+}
+
+.workspace-tab:hover {
+  color: var(--ink);
+  border-color: rgba(184, 92, 56, 0.24);
+}
+
+.top-gap {
+  margin-top: 1rem;
+}
+
+.compact-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.strong-list li {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .compact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Glassmorphism Utilities */
+.glass {
+  background: rgba(255, 251, 245, 0.72);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 28px 70px rgba(92, 55, 35, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glass-dark {
+  background: rgba(31, 23, 20, 0.88);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f6ede2;
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
