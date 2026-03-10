@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  BUYER
+  VENDOR
+  ADMIN
+}
+
+enum OrganizationKind {
+  BUYER
+  VENDOR
+  PLATFORM
+}
+
+enum VendorStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  PENDING
+  HIDDEN
+}
+
+enum InquiryStatus {
+  NEW
+  ACKNOWLEDGED
+  ACTIVE
+  HANDOFF_REQUESTED
+  HANDED_OFF
+  CLOSED
+}
+
+enum HandoffChannel {
+  WHATSAPP
+}
+
+enum HandoffStatus {
+  REQUESTED
+  SENT
+  FAILED
+}
+
+model Organization {
+  id                   String           @id @default(cuid())
+  workosOrganizationId String?          @unique
+  kind                 OrganizationKind
+  name                 String
+  slug                 String           @unique
+  memberships          Membership[]
+  vendors              Vendor[]
+  buyerInquiries       Inquiry[]        @relation("BuyerOrganizationInquiries")
+  auditLogs            AuditLog[]
+  favoriteSaves        Favorite[]       @relation("FavoriteOrganization")
+  reviews              Review[]         @relation("ReviewBuyerOrganization")
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  workosUserId       String?            @unique
+  email              String             @unique
+  firstName          String?
+  lastName           String?
+  memberships        Membership[]
+  requestedInquiries Inquiry[]          @relation("InquiryRequester")
+  messages           InquiryMessage[]
+  auditLogs          AuditLog[]         @relation("AuditActor")
+  decisions          VerificationCase[] @relation("VerificationDecider")
+  moderatedReviews   Review[]           @relation("ReviewModerator")
+  requestedHandoffs  ContactHandoff[]   @relation("HandoffRequester")
+  favorites          Favorite[]
+  authoredReviews    Review[]           @relation("ReviewAuthor")
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  organizationId String
+  userId         String
+  role           MembershipRole
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId, role])
+}
+
+model Vendor {
+  id                String             @id @default(cuid())
+  organizationId    String
+  slug              String             @unique
+  name              String
+  categorySlug      String
+  categoryName      String
+  city              String
+  province          String
+  whatsappNumber    String?
+  verified          Boolean            @default(false)
+  premium           Boolean            @default(false)
+  rating            Float              @default(0)
+  reviewCount       Int                @default(0)
+  responseTime      String?
+  startingPrice     Int?
+  capacity          String?
+  status            VendorStatus       @default(DRAFT)
+  publishedAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  profile           VendorProfile?
+  verificationCases VerificationCase[]
+  reviews           Review[]
+  inquiries         Inquiry[]          @relation("VendorInquiries")
+  favorites         Favorite[]
+
+  @@index([status, verified, premium])
+  @@index([categorySlug, city])
+}
+
+model VendorProfile {
+  id            String    @id @default(cuid())
+  vendorId      String    @unique
+  summary       String
+  description   String
+  highlights    String[]
+  services      String[]
+  gallery       Json
+  internalNotes String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  vendor        Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+}
+
+model VerificationCase {
+  id              String             @id @default(cuid())
+  vendorId        String
+  status          VerificationStatus @default(PENDING)
+  submittedAt     DateTime           @default(now())
+  decidedAt       DateTime?
+  decidedById     String?
+  notes           String?
+  evidence        Json?
+  rejectionReason String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  vendor          Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  decidedBy       User?              @relation("VerificationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([vendorId, status])
+}
+
+model Review {
+  id                  String        @id @default(cuid())
+  vendorId            String
+  buyerOrganizationId String?
+  authorUserId        String?
+  inquiryId           String?
+  authorName          String
+  authorCompany       String
+  rating              Float
+  comment             String
+  status              ReviewStatus  @default(PENDING)
+  moderatedAt         DateTime?
+  moderatedById       String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  vendor              Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  buyerOrganization   Organization? @relation("ReviewBuyerOrganization", fields: [buyerOrganizationId], references: [id], onDelete: SetNull)
+  authorUser          User?         @relation("ReviewAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  inquiry             Inquiry?      @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  moderatedBy         User?         @relation("ReviewModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([vendorId, status])
+  @@index([buyerOrganizationId, status])
+  @@index([authorUserId, createdAt])
+}
+
+model Inquiry {
+  id                  String        @id @default(cuid())
+  buyerOrganizationId String
+  vendorId            String
+  requesterId         String
+  subject             String
+  requirements        String
+  status              InquiryStatus @default(NEW)
+  lastMessageAt       DateTime      @default(now())
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  buyerOrganization   Organization  @relation("BuyerOrganizationInquiries", fields: [buyerOrganizationId], references: [id], onDelete: Cascade)
+  vendor              Vendor        @relation("VendorInquiries", fields: [vendorId], references: [id], onDelete: Cascade)
+  requester           User          @relation("InquiryRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  messages            InquiryMessage[]
+  handoffs            ContactHandoff[]
+  reviews             Review[]
+
+  @@index([buyerOrganizationId, status])
+  @@index([vendorId, status, lastMessageAt])
+}
+
+model InquiryMessage {
+  id         String         @id @default(cuid())
+  inquiryId  String
+  authorId   String
+  authorRole MembershipRole
+  body       String
+  createdAt  DateTime       @default(now())
+
+  inquiry    Inquiry        @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId, createdAt])
+}
+
+model ContactHandoff {
+  id            String        @id @default(cuid())
+  inquiryId     String
+  requestedById String
+  channel       HandoffChannel
+  destination   String
+  status        HandoffStatus @default(REQUESTED)
+  requestedAt   DateTime      @default(now())
+  deliveredAt   DateTime?
+  failureReason String?
+
+  inquiry       Inquiry       @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  requestedBy   User          @relation("HandoffRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId, channel, status])
+}
+
+model AuditLog {
+  id             String        @id @default(cuid())
+  actorId        String?
+  organizationId String?
+  targetType     String
+  targetId       String
+  action         String
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+
+  actor          User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+}
+
+model Favorite {
+  id             String        @id @default(cuid())
+  userId         String
+  organizationId String?
+  vendorId       String
+  createdAt      DateTime      @default(now())
+
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization? @relation("FavoriteOrganization", fields: [organizationId], references: [id], onDelete: SetNull)
+  vendor         Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vendorId])
+  @@index([organizationId, createdAt])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  icon        String?
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentEntry {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String
+  summary   String?
+  body      Json?
+  status    String   @default("LIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+

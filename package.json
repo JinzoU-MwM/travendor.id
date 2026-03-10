@@ -1,21 +1,30 @@
 {
-  "name": "travendor.id",
+  "name": "travendor-platform",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.4.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  },
-  "dependencies": {
-    "next": "15.2.2",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "dev": "pnpm --parallel --filter @travendor/web --filter @travendor/api dev",
+    "dev:web": "pnpm --filter @travendor/web dev",
+    "dev:api": "pnpm --filter @travendor/api dev",
+    "build": "pnpm --filter @travendor/contracts build && pnpm run build:api && pnpm run build:web",
+    "build:web": "pnpm --filter @travendor/web build",
+    "build:api": "pnpm --filter @travendor/api build",
+    "start": "pnpm --filter @travendor/web start",
+    "start:web": "pnpm --filter @travendor/web start",
+    "start:api": "pnpm --filter @travendor/api start",
+    "db:generate": "pnpm --filter @travendor/api db:generate",
+    "db:migrate": "pnpm --filter @travendor/api db:migrate",
+    "db:push": "pnpm --filter @travendor/api db:push",
+    "db:seed": "pnpm --filter @travendor/api db:seed",
+    "db:sql": "pnpm --filter @travendor/api db:sql"
   },
   "devDependencies": {
-    "typescript": "^5.8.2",
     "@types/node": "^22.13.10",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4"
+    "typescript": "^5.8.2"
   }
 }

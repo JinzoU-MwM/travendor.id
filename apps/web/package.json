@@ -1,0 +1,24 @@
+{
+    "name":  "@travendor/web",
+    "version":  "0.1.0",
+    "private":  true,
+    "scripts":  {
+                    "dev":  "next dev",
+                    "build":  "node -e \"require(\u0027fs\u0027).rmSync(\u0027.next\u0027, { recursive: true, force: true })\" \u0026\u0026 next build",
+                    "start":  "next start"
+                },
+    "dependencies":  {
+                         "@sentry/nextjs":  "^10.42.0",
+                         "@travendor/contracts":  "workspace:*",
+                         "next":  "15.2.3",
+                         "react":  "19.0.0",
+                         "react-dom":  "19.0.0",
+                         "zod":  "^4.3.6"
+                     },
+    "devDependencies":  {
+                            "@types/node":  "^22.13.10",
+                            "@types/react":  "^19.0.10",
+                            "@types/react-dom":  "^19.0.4",
+                            "typescript":  "^5.8.2"
+                        }
+}

@@ -4,3 +4,10 @@ out
 dist
 coverage
 *.log
+
+.env
+.env.*
+!.env.example
+.serena/
+*.tsbuildinfo
+legacy/build-cache/
