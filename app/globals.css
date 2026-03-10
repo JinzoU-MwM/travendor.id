@@ -724,7 +724,14 @@ li {
     linear-gradient(135deg, rgba(184, 92, 56, 0.06), transparent);
 }
 
-.category-card,
+.category-card {
+  transition:
+    transform 220ms var(--ease),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
 .testimonial-card,
 .gallery-card,
 .faq-card {
@@ -734,7 +741,15 @@ li {
     background-color 220ms ease;
 }
 
-.category-card:hover,
+.category-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(184, 92, 56, 0.35);
+  background: rgba(255, 252, 247, 0.95);
+  box-shadow:
+    0 20px 46px rgba(127, 52, 29, 0.14),
+    0 0 0 3px rgba(184, 92, 56, 0.08);
+}
+
 .testimonial-card:hover,
 .gallery-card:hover,
 .faq-card:hover {
