@@ -758,6 +758,33 @@ li {
   background: rgba(255, 252, 247, 0.95);
 }
 
+.testimonial-card > p::before {
+  content: """;
+  display: block;
+  font-size: 3rem;
+  line-height: 0;
+  color: var(--accent);
+  opacity: 0.6;
+  margin-bottom: 0.5rem;
+}
+
+.testimonial-card footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(184, 92, 56, 0.16);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.testimonial-card footer strong {
+  color: var(--ink);
+}
+
+.testimonial-card footer span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 
 .vendor-card {
   border-radius: 24px;
