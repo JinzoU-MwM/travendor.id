@@ -236,7 +236,7 @@ summary:focus-visible {
 }
 
 .button:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.02);
   box-shadow: 0 12px 26px rgba(127, 52, 29, 0.16);
 }
 
@@ -248,6 +248,26 @@ summary:focus-visible {
 .button-accent {
   background: linear-gradient(135deg, var(--accent-deep), var(--accent));
   color: #fff8ef;
+  position: relative;
+  overflow: hidden;
+}
+
+.button-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255, 255, 0.2),
+    transparent
+  );
+  transform: translateX(-100%);
+  transition: transform 600ms ease;
+}
+
+.button-accent:hover::before {
+  transform: translateX(100%);
 }
 
 .button-ghost {
