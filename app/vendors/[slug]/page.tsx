@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader, SectionHeading } from "../../components";
-import { buildWhatsAppLink, formatRupiah, getRelatedVendors, getVendorBySlug, vendors } from "../../data";
+import { getViewerContext } from "../../../lib/auth";
+import { listFavoriteVendorIds } from "../../../lib/favorites";
+import { getPublishedVendorBySlug, getRelatedPublishedVendors } from "../../../lib/catalog";
+import { formatRupiah } from "../../data";
+import { findInquiryForVendor, getInquiryPathForRole } from "../../../lib/workspaces";
 
 type VendorPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return vendors.map((vendor) => ({ slug: vendor.slug }));
-}
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: VendorPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const vendor = getVendorBySlug(slug);
+  const vendor = await getPublishedVendorBySlug(slug);
 
   if (!vendor) {
     return {
@@ -33,13 +35,22 @@ export async function generateMetadata({ params }: VendorPageProps): Promise<Met
 
 export default async function VendorDetailPage({ params }: VendorPageProps) {
   const { slug } = await params;
-  const vendor = getVendorBySlug(slug);
+  const vendor = await getPublishedVendorBySlug(slug);
 
   if (!vendor) {
     notFound();
   }
 
-  const relatedVendors = getRelatedVendors(vendor.slug, vendor.categorySlug);
+  const [relatedVendors, viewer] = await Promise.all([
+    getRelatedPublishedVendors(vendor.slug, vendor.categorySlug),
+    getViewerContext(`/vendors/${vendor.slug}`),
+  ]);
+
+  const canUseWorkspace = viewer.isAuthenticated && (viewer.role === "BUYER" || viewer.role === "ADMIN");
+  const [favoriteSlugs, existingInquiry] = canUseWorkspace
+    ? await Promise.all([listFavoriteVendorIds(viewer), findInquiryForVendor(viewer, vendor.id)])
+    : [[], null];
+  const isFavorited = favoriteSlugs.includes(vendor.slug);
 
   return (
     <main id="main-content">
@@ -55,7 +66,7 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
             <div className="breadcrumbs">
               <Link href="/">Beranda</Link>
               <span>/</span>
-              <Link href="/vendors">Vendor</Link>
+              <Link href="/vendors">Marketplace</Link>
               <span>/</span>
               <span>{vendor.name}</span>
             </div>
@@ -65,32 +76,36 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
             <p className="hero-text">{vendor.description}</p>
 
             <div className="chip-row" aria-label="Status vendor">
-              <span className="chip">
-                {vendor.city}, {vendor.province}
-              </span>
-              <span className="chip">{vendor.capacity}</span>
-              <span className="chip">Respons {vendor.responseTime}</span>
+              <span className="chip">{vendor.city}, {vendor.province}</span>
+              {vendor.capacity ? <span className="chip">{vendor.capacity}</span> : null}
+              {vendor.responseTime ? <span className="chip">Respons {vendor.responseTime}</span> : null}
               <span className="chip">{vendor.reviewCount} review</span>
             </div>
 
             <div className="hero-actions">
-              <Link className="button button-dark" href="mailto:hello@travendor.id?subject=Inquiry%20Travendor">
-                Kirim Permintaan Penawaran
-              </Link>
-              <Link className="button button-ghost" href={buildWhatsAppLink(vendor.name, vendor.waNumber)}>
-                Lanjut via WhatsApp
+              {canUseWorkspace ? (
+                existingInquiry ? (
+                  <Link className="button button-dark" href={getInquiryPathForRole(viewer.role, existingInquiry.id)}>Lanjutkan thread</Link>
+                ) : (
+                  <a className="button button-dark" href="#inquiry-form">Kirim inquiry</a>
+                )
+              ) : (
+                <Link className="button button-dark" href={viewer.signInUrl ?? "/sign-in"}>Masuk untuk menghubungi vendor</Link>
+              )}
+              <Link className="button button-ghost" href="/buyer/favorites">
+                Lihat shortlist buyer
               </Link>
             </div>
           </div>
 
           <aside className="detail-aside fade-up" style={{ animationDelay: "180ms" }}>
             <article className="detail-card">
-              <p className="card-label">Trust score</p>
+              <p className="card-label">Sinyal trust</p>
               <div className="trust-score">
                 <strong>{vendor.rating.toFixed(1)}</strong>
-                <span>{vendor.verified ? "Verified by admin" : "Menunggu verifikasi admin"}</span>
+                <span>{vendor.verified ? "Verified by admin" : "Vendor aktif di marketplace"}</span>
               </div>
-              <p>Harga mulai {formatRupiah(vendor.startingPrice)} dan bukti sosial ditampilkan agar buyer bisa menilai lebih cepat.</p>
+              <p>Harga mulai {vendor.startingPrice ? formatRupiah(vendor.startingPrice) : "Hubungi tim"} dan review buyer membantu tim Anda menilai kecocokan dengan lebih cepat.</p>
             </article>
 
             <article className="detail-card">
@@ -108,16 +123,12 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
           <section className="section-frame detail-section">
             <SectionHeading
               kicker="Galeri singkat"
-              title="Buyer melihat konteks visual sebelum menghubungi vendor."
-              text="Panel visual ini merepresentasikan foto armada, venue, atau setup yang akan tampil di profil vendor."
+              title="Preview visual untuk membantu buyer memahami konteks layanan vendor."
+              text="Gunakan galeri, ringkasan layanan, dan review untuk memutuskan apakah vendor ini perlu masuk shortlist tim Anda."
             />
             <div className="gallery-grid">
               {vendor.gallery.map((item, index) => (
-                <article
-                  className={`gallery-card tone-${item.tone} fade-up`}
-                  key={item.label}
-                  style={{ animationDelay: `${120 + index * 60}ms` }}
-                >
+                <article className={`gallery-card tone-${item.tone} fade-up`} key={item.label} style={{ animationDelay: `${120 + index * 60}ms` }}>
                   <span className="card-label">Preview</span>
                   <h3>{item.label}</h3>
                 </article>
@@ -127,8 +138,8 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
 
           <section className="section-frame detail-section">
             <SectionHeading
-              kicker="Kenapa buyer memilih vendor ini"
-              title="Sorotan kualitas yang seharusnya muncul di halaman detail."
+              kicker="Mengapa vendor ini dipilih"
+              title="Sorotan kualitas yang paling membantu buyer saat membandingkan opsi vendor."
             />
             <div className="detail-columns">
               <ul className="detail-list strong-list">
@@ -137,46 +148,62 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
                 ))}
               </ul>
               <article className="note-card">
-                <p className="card-label">Inquiry context</p>
-                <h3>Lead masuk selalu terkait kebutuhan nyata buyer.</h3>
-                <p>
-                  Setelah inquiry terkirim, buyer dapat berpindah ke chat in-app atau WhatsApp sambil menjaga
-                  riwayat komunikasi tetap tercatat.
-                </p>
+                <p className="card-label">Opsi tindak lanjut</p>
+                <h3>Pilih jalur komunikasi yang paling sesuai dengan ritme tim Anda.</h3>
+                <p>Mulai dari inquiry platform untuk menyimpan brief awal, lanjutkan ke thread bila masih perlu koordinasi, lalu gunakan handoff WhatsApp bila diperlukan.</p>
               </article>
             </div>
           </section>
 
-          <section className="section-frame detail-section">
+          <section className="section-frame detail-section" id="inquiry-form">
             <SectionHeading
-              kicker="Preview chat in-app"
-              title="Percakapan terhubung langsung ke inquiry."
-              text="Ini menggambarkan bagaimana buyer dan vendor bisa menegosiasikan kebutuhan tanpa keluar dari platform."
+              kicker="Inquiry & favorit"
+              title="Simpan vendor ke shortlist atau kirim permintaan penawaran langsung dari profil ini."
+              text="Kedua aksi ini membantu buyer merapikan proses sourcing sebelum pembahasan masuk ke tahap negosiasi atau koordinasi lebih detail."
             />
-            <div className="timeline">
-              {vendor.recentChat.map((message, index) => (
-                <article
-                  className={`timeline-item ${message.sender} fade-up`}
-                  key={`${message.time}-${index}`}
-                  style={{ animationDelay: `${120 + index * 60}ms` }}
-                >
-                  <p className="card-label">
-                    {message.sender === "buyer" ? "Buyer" : "Vendor"} - {message.time}
-                  </p>
-                  <p>{message.content}</p>
-                </article>
-              ))}
+            <div className="results-grid compact-grid">
+              <article className="note-card">
+                <p className="card-label">Shortlist</p>
+                <h3>{isFavorited ? "Vendor sudah tersimpan" : "Simpan vendor favorit"}</h3>
+                {canUseWorkspace ? (
+                  <form action="/api/favorites" className="stack-form" method="post">
+                    <input name="vendorId" type="hidden" value={vendor.id} />
+                    <input name="intent" type="hidden" value={isFavorited ? "remove" : "save"} />
+                    <button className="button button-ghost" type="submit">{isFavorited ? "Hapus dari favorit" : "Simpan ke favorit"}</button>
+                  </form>
+                ) : (
+                  <Link className="button button-ghost" href={viewer.signInUrl ?? "/sign-in"}>Masuk untuk menyimpan vendor</Link>
+                )}
+              </article>
+              <article className="note-card">
+                <p className="card-label">Thread platform</p>
+                <h3>{existingInquiry ? "Sudah ada thread aktif" : "Mulai inquiry baru"}</h3>
+                <p>{existingInquiry ? "Tim Anda sudah memiliki thread dengan vendor ini. Lanjutkan dari buyer workspace." : "Kirim brief kebutuhan agar vendor menerima konteks yang lebih jelas sejak awal."}</p>
+                {existingInquiry ? <Link className="text-link" href={getInquiryPathForRole(viewer.role, existingInquiry.id)}>Buka thread buyer</Link> : null}
+              </article>
             </div>
+            {canUseWorkspace && !existingInquiry ? (
+              <form action="/api/inquiries" className="stack-form top-gap" method="post">
+                <input name="vendorId" type="hidden" value={vendor.id} />
+                <input name="vendorSlug" type="hidden" value={vendor.slug} />
+                <div className="input-group">
+                  <input defaultValue={`Permintaan penawaran untuk ${vendor.name}`} maxLength={120} name="subject" placeholder=" " type="text" />
+                  <label>Subjek inquiry</label>
+                </div>
+                <div className="input-group">
+                  <textarea className="form-textarea" defaultValue={`Halo ${vendor.name}, kami ingin mendiskusikan kebutuhan layanan untuk proyek perjalanan/operasional berikut.`} name="requirements" placeholder=" " rows={6} />
+                  <label>Kebutuhan</label>
+                </div>
+                <button className="button button-dark" type="submit">Kirim inquiry</button>
+              </form>
+            ) : null}
           </section>
 
           <section className="section-frame detail-section">
-            <SectionHeading
-              kicker="Review & rating"
-              title="Ulasan buyer meningkatkan trust dan membantu keputusan vendor shortlist."
-            />
+            <SectionHeading kicker="Review buyer" title="Ulasan dari buyer lain membantu tim Anda membaca kualitas layanan secara lebih cepat." />
             <div className="review-grid">
               {vendor.reviews.map((review, index) => (
-                <article className="review-card fade-up" key={review.author} style={{ animationDelay: `${120 + index * 60}ms` }}>
+                <article className="review-card fade-up" key={`${review.author}-${index}`} style={{ animationDelay: `${120 + index * 60}ms` }}>
                   <p className="card-label">{review.company}</p>
                   <h3>{review.author}</h3>
                   <p className="rating-line">{review.rating.toFixed(1)} / 5.0</p>
@@ -188,27 +215,20 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
 
           {relatedVendors.length > 0 ? (
             <section className="section-frame detail-section">
-              <SectionHeading
-                kicker="Alternatif terkait"
-                title="Buyer bisa membandingkan vendor serupa sebelum mengambil keputusan."
-              />
+              <SectionHeading kicker="Alternatif terkait" title="Bandingkan vendor serupa sebelum tim Anda mengambil keputusan." />
               <div className="results-grid">
                 {relatedVendors.map((item, index) => (
                   <article className="vendor-card fade-up" key={item.slug} style={{ animationDelay: `${120 + index * 60}ms` }}>
                     <div className="vendor-topline">
-                      <span className="verified-badge">{item.verified ? "Verified" : "Pending verification"}</span>
+                      <span className="verified-badge">{item.verified ? "Verified" : "Vendor aktif"}</span>
                       <span>{item.categoryName}</span>
                     </div>
                     <h3>{item.name}</h3>
-                    <p className="vendor-meta">
-                      {item.city} | Mulai {formatRupiah(item.startingPrice)}
-                    </p>
+                    <p className="vendor-meta">{item.city} | Mulai {item.startingPrice ? formatRupiah(item.startingPrice) : "Hubungi tim"}</p>
                     <p>{item.summary}</p>
                     <div className="vendor-footer">
                       <strong>{item.rating.toFixed(1)}/5</strong>
-                      <Link className="text-link" href={`/vendors/${item.slug}`}>
-                        Detail vendor
-                      </Link>
+                      <Link className="text-link" href={`/vendors/${item.slug}`}>Lihat profil</Link>
                     </div>
                   </article>
                 ))}
@@ -222,3 +242,5 @@ export default async function VendorDetailPage({ params }: VendorPageProps) {
     </main>
   );
 }
+
+

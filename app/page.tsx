@@ -1,24 +1,16 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader, SectionHeading } from "./components";
-import {
-  categories,
-  faqItems,
-  featuredVendors,
-  marketStats,
-  rolePanels,
-  testimonials,
-  trustSignals,
-  workflows,
-  formatRupiah,
-} from "./data";
+import { faqItems, marketStats, platformSafeguards, testimonials, trustSignals, workflows, formatRupiah } from "./data";
+import { getFeaturedVendors } from "../lib/catalog";
+import { listPublicCategories } from "../lib/categories";
+import { getPublicContentEntry } from "../lib/content";
 
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Travendor",
   url: "https://travendor.id",
-  description:
-    "Marketplace B2B yang menghubungkan perusahaan travel dengan vendor wisata terverifikasi di Indonesia.",
+  description: "Marketplace B2B yang menghubungkan buyer travel dengan vendor wisata terkurasi melalui katalog publik dan inquiry terarah.",
   sameAs: ["https://travendor.id"],
 };
 
@@ -35,29 +27,42 @@ const websiteJsonLd = {
 };
 
 const heroProofs = [
-  { value: "24/7", label: "Vendor response window untuk lead prioritas" },
-  { value: "1 panel", label: "Shortlist, inquiry, dan chat dalam satu alur" },
-  { value: "Admin-checked", label: "Trust layer untuk vendor yang tampil publik" },
+  { value: "Vendor terkurasi", label: "Profil dirancang agar buyer bisa menilai kecocokan lebih cepat" },
+  { value: "Inquiry rapi", label: "Setiap brief buyer punya jejak tindak lanjut yang mudah dibaca" },
+  { value: "Workspace per peran", label: "Buyer, vendor, dan admin bekerja dari konteks yang sama" },
 ];
 
-const curationSignals = [
-  "Marketplace trust-first untuk buyer B2B",
-  "Shortlist vendor dengan konteks harga awal",
-  "Review buyer dan status verifikasi terlihat jelas",
-  "Chat in-app tetap bisa handoff ke WhatsApp",
+const capabilitySignals = [
+  "Filter marketplace berdasarkan kategori, kota, harga mulai, dan rating",
+  "Simpan vendor favorit untuk membangun shortlist proyek",
+  "Lanjutkan diskusi di thread platform atau handoff WhatsApp",
+  "Moderasi review dan verifikasi vendor dari admin panel",
 ];
 
-export default function Home() {
+export default async function Home() {
+  const [featuredVendors, categories, heroContent, testimonialContent, faqContent] = await Promise.all([
+    getFeaturedVendors(3),
+    listPublicCategories(),
+    getPublicContentEntry("homepage.hero", {
+      title: "Temukan vendor wisata yang lebih siap untuk dinilai, dihubungi, dan ditindaklanjuti.",
+      summary:
+        "Travendor membantu tim buyer mempercepat sourcing vendor melalui katalog publik yang jelas, inquiry yang rapi, serta workspace yang memudahkan buyer, vendor, dan admin menjaga ritme operasional sehari-hari.",
+    }),
+    getPublicContentEntry("homepage.testimonials", {
+      title: "Dirancang agar buyer, vendor, dan admin sama-sama merasa prosesnya lebih mudah dioperasikan.",
+      summary:
+        "Narasi produk dibangun dari kebutuhan operasional sehari-hari: discovery yang cepat, follow-up yang rapi, dan kualitas katalog yang terjaga.",
+    }),
+    getPublicContentEntry("support.faq", {
+      title: "Jawaban singkat untuk buyer dan vendor yang baru mulai menggunakan Travendor.",
+      summary: "Bagian ini membantu pengunjung memahami alur akses, inquiry, dan trust layer yang tampil di marketplace.",
+    }),
+  ]);
+
   return (
     <main id="main-content">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
 
       <div className="page-shell">
         <div className="ambient ambient-left" />
@@ -69,16 +74,13 @@ export default function Home() {
         <section className="hero section-frame">
           <div className="hero-copy fade-up" style={{ animationDelay: "160ms" }}>
             <div className="hero-topline">
-              <p className="eyebrow">B2B travel marketplace untuk buyer dan vendor Indonesia</p>
-              <span className="hero-note">Curated for travel operators, EO, dan tim MICE</span>
+              <p className="eyebrow">Marketplace B2B vendor wisata</p>
+              <span className="hero-note">Untuk biro perjalanan, tour operator, event organizer, dan vendor operasional</span>
             </div>
-            <h1>Temukan partner operasional wisata yang cepat, rapi, dan benar-benar terverifikasi.</h1>
-            <p className="hero-text">
-              Travendor membantu perusahaan travel, tour operator, dan event organizer mencari vendor
-              berkualitas melalui katalog pintar, inquiry terarah, serta chat real-time dalam satu alur.
-            </p>
+            <h1>{heroContent.title}</h1>
+            <p className="hero-text">{heroContent.summary}</p>
 
-            <div className="proof-strip" aria-label="Bukti nilai produk">
+            <div className="proof-strip" aria-label="Sorotan nilai Travendor">
               {heroProofs.map((item) => (
                 <article className="proof-card" key={item.label}>
                   <strong>{item.value}</strong>
@@ -88,12 +90,11 @@ export default function Home() {
             </div>
 
             <form action="/vendors" className="search-panel" aria-label="Form pencarian vendor">
-              <label>
-                <span>Layanan</span>
-                <input defaultValue="Bus Bali" name="q" type="text" />
-              </label>
-              <label>
-                <span>Kategori</span>
+              <div className="input-group">
+                <input defaultValue="sewa bus bali" name="q" placeholder=" " type="text" />
+                <label>Kebutuhan</label>
+              </div>
+              <div className="input-group">
                 <select defaultValue="transportasi" name="category">
                   <option value="">Semua kategori</option>
                   {categories.map((category) => (
@@ -102,29 +103,30 @@ export default function Home() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label>
-                <span>Kota</span>
-                <input defaultValue="Denpasar" name="city" type="text" />
-              </label>
+                <label>Kategori</label>
+              </div>
+              <div className="input-group">
+                <input defaultValue="Denpasar" name="city" placeholder=" " type="text" />
+                <label>Kota</label>
+              </div>
               <button className="button button-accent" type="submit">
-                Mulai Pencarian
+                Cari Vendor
               </button>
             </form>
 
             <div className="hero-actions">
               <Link className="button button-dark" href="/vendors">
-                Lihat Katalog
+                Jelajahi marketplace
               </Link>
-              <Link className="button button-ghost" href="/dashboard">
-                Pelajari Alur MVP
+              <Link className="button button-ghost" href="/sign-in">
+                Masuk ke workspace
               </Link>
             </div>
 
             <div className="hero-tags" aria-label="Sorotan fitur">
-              <span>Verified badge manual admin</span>
-              <span>Review & rating buyer nyata</span>
-              <span>Chat in-app + WhatsApp handoff</span>
+              <span>Katalog vendor publik</span>
+              <span>Inquiry & thread platform</span>
+              <span>Review buyer & verifikasi admin</span>
             </div>
           </div>
 
@@ -133,10 +135,10 @@ export default function Home() {
               <article className="insight-card primary-card control-board">
                 <div className="board-header">
                   <div>
-                    <p className="card-label">Marketplace pulse</p>
-                    <h2>Control room untuk buyer yang tidak punya waktu sourcing manual.</h2>
+                    <p className="card-label">Mengapa buyer memilih Travendor</p>
+                    <h2>Shortlist vendor terasa lebih cepat ketika profil, harga mulai, dan sinyal trust tampil lebih jelas.</h2>
                   </div>
-                  <span className="status-pill">Live marketplace</span>
+                  <span className="status-pill">Siap untuk operasional</span>
                 </div>
                 <div className="metric-stack">
                   {marketStats.map((metric) => (
@@ -147,7 +149,7 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="signal-list">
-                  {curationSignals.map((signal) => (
+                  {capabilitySignals.map((signal) => (
                     <div className="signal-line" key={signal}>
                       <span />
                       <p>{signal}</p>
@@ -157,44 +159,41 @@ export default function Home() {
               </article>
 
               <article className="insight-card floating-card">
-                <p className="card-label">Live inquiry</p>
-                <h2>Arunika Travel menghubungi vendor bus terverifikasi.</h2>
+                <p className="card-label">Buyer to vendor flow</p>
+                <h2>Inquiry menjadi pintu masuk yang rapi sebelum percakapan berlanjut lebih jauh.</h2>
                 <ul className="chat-preview">
                   <li>
                     <span>Buyer</span>
-                    Butuh 3 armada hi-deck untuk outing kantor tanggal 14 Mei.
+                    Simpan shortlist dan kirim brief yang jelas sejak kontak pertama.
                   </li>
                   <li>
                     <span>Vendor</span>
-                    Siap, estimasi harga kami kirim hari ini lewat chat dan PDF penawaran.
+                    Balas dari inbox yang sama atau lanjutkan ke WhatsApp bila dibutuhkan.
                   </li>
                 </ul>
                 <div className="status-row">
-                  <span className="status-pill">Status: Dibaca</span>
-                  <span>2 menit lalu</span>
+                  <span className="status-pill">End-to-end</span>
+                  <span>Discovery | inquiry | follow-up</span>
                 </div>
               </article>
 
               <article className="spotlight-card">
-                <p className="card-label">Buyer momentum</p>
-                <h3>Shortlist vendor dalam satu sesi kerja, bukan tiga hari follow-up.</h3>
-                <p>
-                  Visual language Travendor sekarang menempatkan trust, operasional, dan keputusan cepat
-                  sebagai pusat pengalaman.
-                </p>
+                <p className="card-label">Trust layer</p>
+                <h3>Review buyer dan verifikasi admin membantu marketplace terasa lebih kredibel bagi seluruh organisasi.</h3>
+                <p>Buyer menilai vendor lebih cepat, vendor memahami ekspektasi pasar lebih jelas, dan admin menjaga kualitas katalog tetap konsisten.</p>
               </article>
             </div>
           </div>
         </section>
 
         <section className="market-marquee fade-up" style={{ animationDelay: "280ms" }} aria-label="Sorotan positioning">
-          {curationSignals.map((signal) => (
+          {capabilitySignals.map((signal) => (
             <span key={signal}>{signal}</span>
           ))}
         </section>
 
         <section className="trust-band fade-up" style={{ animationDelay: "320ms" }}>
-          <p>Dirancang untuk buyer yang butuh kecepatan, dan vendor yang perlu tampil kredibel sejak kontak pertama.</p>
+          <p>Dirancang untuk buyer yang membutuhkan kecepatan sourcing, vendor yang ingin tampil lebih meyakinkan, dan admin yang perlu menjaga kualitas marketplace setiap hari.</p>
           <div className="trust-grid">
             {trustSignals.map((signal) => (
               <article className="trust-card" key={signal.title}>
@@ -209,22 +208,18 @@ export default function Home() {
         <section className="section-frame section-grid" id="kategori">
           <SectionHeading
             kicker="Kategori inti"
-            title="Katalog dibangun untuk kebutuhan perjalanan yang paling sering bikin proses sourcing lambat."
-            text="Setiap kategori diarahkan untuk buyer B2B yang butuh shortlist cepat, parameter jelas, dan vendor yang bisa ditindaklanjuti segera."
+            title="Mulai dari kategori yang paling sering dicari tim travel dan event."
+            text="Setiap kategori dirancang untuk membantu buyer bergerak dari discovery ke shortlist tanpa harus membuka terlalu banyak tab atau vendor."
           />
           <div className="category-grid">
             {categories.map((category, index) => (
-              <article
-                className="category-card fade-up"
-                key={category.name}
-                style={{ animationDelay: `${120 + index * 70}ms` }}
-              >
+              <article className="category-card fade-up" key={category.name} style={{ animationDelay: `${120 + index * 70}ms` }}>
                 <span className="index-tag">{category.marker}</span>
                 <h3>{category.name}</h3>
                 <p>{category.description}</p>
                 <p className="supporting-copy">{category.spotlight}</p>
                 <Link className="text-link" href={`/vendors?category=${category.slug}`}>
-                  Lihat vendor terkait
+                  Lihat vendor kategori ini
                 </Link>
               </article>
             ))}
@@ -234,23 +229,19 @@ export default function Home() {
         <section className="section-frame feature-layout" id="unggulan">
           <SectionHeading
             kicker="Vendor unggulan"
-            title="Contoh tampilan vendor yang menonjolkan kualitas, lokasi, harga awal, dan bukti kepercayaan."
-            text="Halaman detail vendor disusun supaya buyer bisa menilai kelayakan sebelum menghubungi vendor."
+            title="Profil vendor publik yang membantu buyer membandingkan opsi dengan lebih percaya diri."
+            text="Harga mulai, lokasi, kategori, rating, dan ringkasan layanan ditampilkan agar tim buyer bisa membuat shortlist lebih cepat."
           />
           <div className="vendor-grid">
             {featuredVendors.map((vendor, index) => (
-              <article
-                className="vendor-card fade-up"
-                key={vendor.slug}
-                style={{ animationDelay: `${140 + index * 90}ms` }}
-              >
+              <article className="vendor-card fade-up" key={vendor.slug} style={{ animationDelay: `${140 + index * 90}ms` }}>
                 <div className="vendor-topline">
-                  <span className="verified-badge">{vendor.verified ? "Verified" : "Pending"}</span>
+                  <span className="verified-badge">{vendor.verified ? "Verified" : "Vendor aktif"}</span>
                   <span>{vendor.categoryName}</span>
                 </div>
                 <h3>{vendor.name}</h3>
                 <p className="vendor-meta">
-                  {vendor.city}, {vendor.province} | Mulai {formatRupiah(vendor.startingPrice)}
+                  {vendor.city}, {vendor.province} | Mulai {vendor.startingPrice ? formatRupiah(vendor.startingPrice) : "Hubungi tim"}
                 </p>
                 <p>{vendor.summary}</p>
                 <div className="vendor-footer">
@@ -259,7 +250,7 @@ export default function Home() {
                     <span>{vendor.reviewCount} review buyer</span>
                   </div>
                   <Link className="text-link" href={`/vendors/${vendor.slug}`}>
-                    Detail vendor
+                    Lihat profil vendor
                   </Link>
                 </div>
               </article>
@@ -269,11 +260,11 @@ export default function Home() {
 
         <section className="section-frame dashboard-layout">
           <div className="dashboard-copy fade-up" style={{ animationDelay: "100ms" }}>
-            <p className="eyebrow">Alur kerja produk</p>
-            <h2>Buyer, vendor, dan admin bergerak dalam satu sistem yang sama.</h2>
+            <p className="eyebrow">Cara kerja</p>
+            <h2>Buyer, vendor, dan admin terhubung lewat alur kerja yang jelas dari discovery sampai tindak lanjut.</h2>
             <p>
-              Dari pencarian vendor sampai chat real-time dan monitoring inquiry, seluruh proses dirancang
-              supaya lead tidak hilang di tengah jalan.
+              Marketplace publik membantu discovery, buyer workspace merapikan proses inquiry, vendor workspace mempercepat respons,
+              dan admin panel menjaga kualitas katalog tetap sehat.
             </p>
             <div className="dashboard-list">
               {workflows.map((item) => (
@@ -291,25 +282,20 @@ export default function Home() {
           <div className="dashboard-panel fade-up" style={{ animationDelay: "180ms" }}>
             <div className="panel-header">
               <div>
-                <p className="card-label">Role-based workspace</p>
-                <h3>Buyer, vendor, admin</h3>
+                <p className="card-label">Kontrol operasional</p>
+                <h3>Empat pengaman yang membantu buyer dan vendor bekerja dengan ritme yang lebih sehat</h3>
               </div>
-              <span className="status-pill">Realtime enabled</span>
+              <span className="status-pill">Marketplace ready</span>
             </div>
 
             <div className="panel-grid">
-              {rolePanels.map((panel) => (
+              {platformSafeguards.map((panel) => (
                 <article key={panel.title}>
-                  <p className="mini-label">Surface</p>
+                  <p className="mini-label">Control</p>
                   <strong>{panel.title}</strong>
                   <p>{panel.text}</p>
                 </article>
               ))}
-              <article>
-                <p className="mini-label">Trust metrics</p>
-                <strong>Review + verification</strong>
-                <p>Marketplace mengangkat vendor yang terbukti responsif dan tervalidasi, bukan sekadar tampil paling awal.</p>
-              </article>
             </div>
           </div>
         </section>
@@ -317,16 +303,12 @@ export default function Home() {
         <section className="section-frame testimonial-layout" id="testimoni">
           <SectionHeading
             kicker="Suara pasar"
-            title="Front end ini menekankan rasa percaya, kecepatan, dan kejelasan operasional."
-            text="Pesan visual dan copy diarahkan untuk buyer B2B yang mengejar efisiensi tanpa mengorbankan kualitas vendor."
+            title={testimonialContent.title}
+            text={testimonialContent.summary}
           />
           <div className="testimonial-grid">
             {testimonials.map((item, index) => (
-              <blockquote
-                className="testimonial-card fade-up"
-                key={item.author}
-                style={{ animationDelay: `${140 + index * 80}ms` }}
-              >
+              <blockquote className="testimonial-card fade-up" key={item.author} style={{ animationDelay: `${140 + index * 80}ms` }}>
                 <p>{item.quote}</p>
                 <footer>
                   <strong>{item.author}</strong>
@@ -340,8 +322,8 @@ export default function Home() {
         <section className="section-frame faq-layout" id="faq">
           <SectionHeading
             kicker="Pertanyaan umum"
-            title="Fondasi MVP dirancang untuk segera dipahami oleh buyer, vendor, dan tim internal."
-            text="Bagian ini membantu menjelaskan positioning produk sebelum user benar-benar masuk ke katalog dan flow inquiry."
+            title={faqContent.title}
+            text={faqContent.summary}
           />
           <div className="faq-grid">
             {faqItems.map((item, index) => (
@@ -355,15 +337,15 @@ export default function Home() {
 
         <section className="section-frame cta-section fade-up" id="cta" style={{ animationDelay: "120ms" }}>
           <div>
-            <p className="eyebrow">Siap dipakai untuk presentasi dan validasi MVP</p>
-            <h2>Masuk ke katalog vendor, lihat flow dashboard, dan gunakan ini sebagai basis build produksi berikutnya.</h2>
+            <p className="eyebrow">Siap mulai</p>
+            <h2>Buka marketplace, simpan shortlist vendor, lalu lanjutkan kebutuhan Anda melalui inquiry yang lebih rapi.</h2>
           </div>
           <div className="cta-actions">
             <Link className="button button-dark" href="/vendors">
-              Jelajahi Vendor
+              Jelajahi vendor
             </Link>
-            <Link className="button button-ghost" href="/dashboard">
-              Buka Dashboard MVP
+            <Link className="button button-ghost" href="/sign-in">
+              Masuk ke workspace
             </Link>
           </div>
         </section>

@@ -88,14 +88,18 @@ input::placeholder {
 .input-group input:focus,
 .input-group input:not(:placeholder-shown),
 .input-group select:focus,
-.input-group select:not(:placeholder-shown) {
+.input-group select:not(:placeholder-shown),
+.input-group textarea:focus,
+.input-group textarea:not(:placeholder-shown) {
   padding: 18px 14px 6px;
 }
 
 .input-group input:focus + label,
 .input-group input:not(:placeholder-shown) + label,
 .input-group select:focus + label,
-.input-group select:not(:placeholder-shown) + label {
+.input-group select:not(:placeholder-shown) + label,
+.input-group textarea:focus + label,
+.input-group textarea:not(:placeholder-shown) + label {
   top: 0;
   left: 10px;
   font-size: 0.75rem;
