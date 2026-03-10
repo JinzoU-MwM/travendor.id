@@ -1315,3 +1315,41 @@ li {
   border: 1px solid rgba(255, 255, 255, 0.32);
   box-shadow: 0 18px 38px rgba(92, 55, 35, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 251, 245, 0.72) 0%,
+    rgba(255, 255, 255, 0.88) 50%,
+    rgba(255, 251, 245, 0.72) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+  border-radius: inherit;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-text {
+  height: 1em;
+  margin-bottom: 0.5em;
+  border-radius: 4px;
+}
+
+.skeleton-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.skeleton-card {
+  height: 200px;
+  width: 100%;
+}
