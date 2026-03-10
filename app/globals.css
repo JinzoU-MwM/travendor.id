@@ -758,7 +758,7 @@ li {
   background: rgba(255, 252, 247, 0.95);
 }
 
-.testimonial-card > p::before {
+.testimonial-card blockquote p::before {
   content: """;
   display: block;
   font-size: 3rem;
