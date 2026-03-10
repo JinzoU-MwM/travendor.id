@@ -20,6 +20,12 @@ export function setupIntersectionObserver(
 
   elements.forEach((el) => {
     el.classList.add("fade-up");
+    // Read inline animation-delay style and convert to CSS custom property
+    const computedStyle = (el as HTMLElement).style;
+    const animationDelay = computedStyle.animationDelay;
+    if (animationDelay) {
+      (el as HTMLElement).style.setProperty("--animation-delay", animationDelay);
+    }
     observer.observe(el);
   });
 }

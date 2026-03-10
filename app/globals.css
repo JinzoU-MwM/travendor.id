@@ -1050,14 +1050,15 @@ li {
 .fade-up {
   opacity: 0;
   transform: translateY(22px);
-  animation: fade-up 700ms var(--ease) forwards;
+  transition:
+    opacity 700ms var(--ease),
+    transform 700ms var(--ease);
+  transition-delay: var(--animation-delay, 0ms);
 }
 
-@keyframes fade-up {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.fade-up.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
