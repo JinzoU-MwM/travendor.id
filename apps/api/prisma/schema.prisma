@@ -122,8 +122,11 @@ model Vendor {
   premium           Boolean            @default(false)
   rating            Float              @default(0)
   reviewCount       Int                @default(0)
+  // Display text for vendor response time (e.g., "Usually replies in 2 hours", "< 10 menit")
   responseTime      String?
+  // Percentage of inquiries that received a response (0-100)
   responseRate      Float              @default(0)
+  // Average response time in hours (for calculations, sorting, and analytics)
   avgResponseHours  Float?
   isOnline          Boolean            @default(false)
   lastOnlineAt      DateTime?

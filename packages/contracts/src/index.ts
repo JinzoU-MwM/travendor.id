@@ -75,7 +75,10 @@ export type PublicVendorListItem = {
   premium: boolean;
   rating: number;
   reviewCount: number;
+  // Display text for response time (e.g., "Usually replies in 2 hours")
   responseTime: string | null;
+  // Average response time in hours (for calculations and sorting)
+  avgResponseHours: number | null;
   startingPrice: number | null;
   capacity: string | null;
   summary: string;
@@ -239,7 +242,10 @@ export type VendorWorkspaceOverview = {
     premium: boolean;
     rating: number;
     reviewCount: number;
+    // Display text for response time (e.g., "Usually replies in 2 hours")
     responseTime?: string | null;
+    // Average response time in hours (for calculations and sorting)
+    avgResponseHours?: number | null;
     startingPrice?: number | null;
     capacity?: string | null;
     status: string;
