@@ -3,8 +3,10 @@ import { SocketService } from './services/socket.service';
 import { MessageService } from './services/message.service';
 import { TypingService } from './services/typing.service';
 import { PresenceService } from './services/presence.service';
+import { NotificationService } from './services/notification.service';
 import { InquiryGateway } from './gateways/inquiry.gateway';
 import { PresenceGateway } from './gateways/presence.gateway';
+import { NotificationGateway } from './gateways/notification.gateway';
 import { WebsocketController } from './websocket.controller';
 import { RedisConfig } from '../config/redis.config';
 import { WsAuthGuard } from './guards/ws-auth.guard';
@@ -16,11 +18,19 @@ import { WsAuthGuard } from './guards/ws-auth.guard';
     MessageService,
     TypingService,
     PresenceService,
+    NotificationService,
     InquiryGateway,
     PresenceGateway,
+    NotificationGateway,
     RedisConfig,
     WsAuthGuard,
   ],
-  exports: [SocketService, MessageService, TypingService, PresenceService],
+  exports: [
+    SocketService,
+    MessageService,
+    TypingService,
+    PresenceService,
+    NotificationService,
+  ],
 })
 export class WebsocketModule {}
