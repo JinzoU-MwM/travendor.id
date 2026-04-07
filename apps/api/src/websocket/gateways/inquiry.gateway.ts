@@ -8,12 +8,14 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
+import { UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
 import { SocketService } from '../services/socket.service';
 import { Logger } from '@nestjs/common';
 import { RedisConfig } from '../../config/redis.config';
+import { WsAuthGuard } from '../guards/ws-auth.guard';
 
 @WebSocketGateway({
   cors: {
@@ -21,6 +23,7 @@ import { RedisConfig } from '../../config/redis.config';
     credentials: true,
   },
 })
+@UseGuards(WsAuthGuard)
 export class InquiryGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
@@ -58,7 +61,11 @@ export class InquiryGateway
   }
 
   handleConnection(client: Socket) {
-    this.logger.log(`Client connected: ${client.id}`);
+    const user = client.data.user;
+    this.logger.log(`User ${user.id} connected: ${client.id}`);
+
+    // Join user's personal room
+    client.join(`user:${user.id}`);
     this.socketService.handleConnection(client);
   }
 
@@ -70,11 +77,15 @@ export class InquiryGateway
   @SubscribeMessage('join:inquiry')
   handleJoinInquiry(
     @ConnectedSocket() client: Socket,
-    @MessageBody() data: { inquiryId: string; userId: string },
+    @MessageBody() data: { inquiryId: string },
   ) {
+    const user = client.data.user;
+
+    // Verify user has access to this inquiry
+    // (Add your authorization logic here)
+
     client.join(`inquiry:${data.inquiryId}`);
-    client.join(`user:${data.userId}`);
-    this.logger.log(`User ${data.userId} joined inquiry ${data.inquiryId}`);
+    this.logger.log(`User ${user.id} joined inquiry ${data.inquiryId}`);
 
     return { event: 'joined', data: { inquiryId: data.inquiryId } };
   }
@@ -95,14 +106,15 @@ export class InquiryGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() data: {
       inquiryId: string;
-      userId: string;
       content: string;
     },
   ) {
+    const user = client.data.user;
+
     const message = {
       id: `msg_${Date.now()}`,
       inquiryId: data.inquiryId,
-      userId: data.userId,
+      userId: user.id,
       content: data.content,
       createdAt: new Date().toISOString(),
     };
