@@ -87,6 +87,7 @@ model User {
   requestedHandoffs  ContactHandoff[]   @relation("HandoffRequester")
   favorites          Favorite[]
   authoredReviews    Review[]           @relation("ReviewAuthor")
+  presence           UserPresence?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 }
@@ -327,5 +328,20 @@ model ContentEntry {
   status    String   @default("LIVE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model UserPresence {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  status      String   @default("offline") // online, away, offline
+  lastSeen    DateTime @default(now())
+  socketId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([lastSeen])
 }
 
