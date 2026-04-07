@@ -2,6 +2,8 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader, SectionHeading, WorkspaceTabs, formatDateTime } from "../components";
 import { getViewerContext } from "../../lib/auth";
 import { getBuyerWorkspaceOverview, getInquiryPathForRole } from "../../lib/workspaces";
+import { BuyerDashboardStats } from "../../components/dashboard/BuyerDashboardStats";
+import { DraftInquiriesList } from "../../components/inquiry/DraftInquiriesList";
 
 const buyerTabs = [
   { href: "/buyer", label: "Overview" },
@@ -51,6 +53,25 @@ export default async function BuyerWorkspacePage() {
           </div>
         </section>
 
+        {/* Stats Section - New Component */}
+        <section className="section-frame feature-layout">
+          <SectionHeading kicker="Statistik Dashboard" title="Pantau performa dan aktivitas inquiry Anda secara real-time." />
+          <BuyerDashboardStats className="mb-8" />
+
+          {/* Draft Inquiries Section - From Task 9 */}
+          <div className="mt-8">
+            <SectionHeading kicker="Draft Inquiry" title="Lanjutkan inquiry yang tersimpan" />
+            <DraftInquiriesList
+              userId={viewer.user?.id}
+              onEditDraft={(draftId) => {
+                // Navigate to draft edit page
+                window.location.href = `/inquiries/draft/${draftId}`;
+              }}
+              className="mt-4"
+            />
+          </div>
+        </section>
+
         <section className="section-frame feature-layout">
           <SectionHeading kicker="Ringkasan hari ini" title="Angka yang membantu tim buyer memutuskan prioritas tindak lanjut." />
           <div className="results-grid">
@@ -62,12 +83,66 @@ export default async function BuyerWorkspacePage() {
         </section>
 
         <section className="results-layout">
+          {/* Quick Actions Section */}
           <aside className="section-frame filter-panel">
-            <SectionHeading kicker="Aksi cepat" title="Lanjutkan tugas buyer tanpa membuka terlalu banyak halaman." />
+            <SectionHeading kicker="Aksi Cepat" title="Lanjutkan tugas buyer tanpa membuka terlalu banyak halaman." />
             <div className="dashboard-list">
-              <article className="flow-item"><span>01</span><div><h3>Simpan vendor favorit</h3><p>Bangun shortlist sebelum kebutuhan final siap dikirim ke vendor.</p></div></article>
-              <article className="flow-item"><span>02</span><div><h3>Kirim inquiry dengan brief yang rapi</h3><p>Pastikan vendor menerima konteks kebutuhan sejak pesan pertama.</p></div></article>
-              <article className="flow-item"><span>03</span><div><h3>Lanjutkan ke thread atau handoff</h3><p>Pilih channel lanjutan yang paling efisien untuk tim Anda.</p></div></article>
+              <Link href="/vendors" className="flow-item group cursor-pointer">
+                <span>01</span>
+                <div>
+                  <h3 className="group-hover:text-[#b85c38] transition-colors">Cari Vendor Baru</h3>
+                  <p>Temukan vendor yang sesuai dengan kebutuhan perjalanan Anda.</p>
+                </div>
+              </Link>
+              <Link href="/buyer/inquiries" className="flow-item group cursor-pointer">
+                <span>02</span>
+                <div>
+                  <h3 className="group-hover:text-[#b85c38] transition-colors">Kelola Inquiry Aktif</h3>
+                  <p>Pantau dan lanutkan percakapan dengan vendor yang ada.</p>
+                </div>
+              </Link>
+              <Link href="/buyer/favorites" className="flow-item group cursor-pointer">
+                <span>03</span>
+                <div>
+                  <h3 className="group-hover:text-[#b85c38] transition-colors">Lihat Vendor Favorit</h3>
+                  <p>Akses daftar vendor yang sudah Anda simpan sebelumnya.</p>
+                </div>
+              </Link>
+              <Link href="/buyer/reviews" className="flow-item group cursor-pointer">
+                <span>04</span>
+                <div>
+                  <h3 className="group-hover:text-[#b85c38] transition-colors">Beri Ulasan Vendor</h3>
+                  <p>Bagikan pengalaman Anda untuk membantu buyer lain.</p>
+                </div>
+              </Link>
+            </div>
+
+            {/* Vendor Recommendations Section */}
+            <div className="mt-8">
+              <h3 className="text-lg font-semibold text-[#201816] mb-4">Rekomendasi Vendor</h3>
+              <div className="space-y-3">
+                <div className="p-3 rounded-lg border border-[rgba(32,24,22,0.12)] bg-[rgba(255,255,255,0.54)] hover:bg-[rgba(255,251,245,0.72)] transition-colors">
+                  <p className="text-sm font-medium text-[#201816]">Transportasi Bus</p>
+                  <p className="text-xs text-[#655752] mt-1">Temukan penyedia bus terpercaya untuk grup</p>
+                  <Link href="/vendors?category=transportasi-bus" className="text-sm text-[#b85c38] hover:text-[#9a4a2f] mt-2 inline-block">
+                    Lihat Semua →
+                  </Link>
+                </div>
+                <div className="p-3 rounded-lg border border-[rgba(32,24,22,0.12)] bg-[rgba(255,255,255,0.54)] hover:bg-[rgba(255,251,245,0.72)] transition-colors">
+                  <p className="text-sm font-medium text-[#201816]">Hotel & Akomodasi</p>
+                  <p className="text-xs text-[#655752] mt-1">Pilihan hotel terbaik untuk rombongan</p>
+                  <Link href="/vendors?category=hotel" className="text-sm text-[#b85c38] hover:text-[#9a4a2f] mt-2 inline-block">
+                    Lihat Semua →
+                  </Link>
+                </div>
+                <div className="p-3 rounded-lg border border-[rgba(32,24,22,0.12)] bg-[rgba(255,255,255,0.54)] hover:bg-[rgba(255,251,245,0.72)] transition-colors">
+                  <p className="text-sm font-medium text-[#201816]">Tour Guide</p>
+                  <p className="text-xs text-[#655752] mt-1">Pemandu wisata profesional untuk destinasi Anda</p>
+                  <Link href="/vendors?category=tour-guide" className="text-sm text-[#b85c38] hover:text-[#9a4a2f] mt-2 inline-block">
+                    Lihat Semua →
+                  </Link>
+                </div>
+              </div>
             </div>
           </aside>
 

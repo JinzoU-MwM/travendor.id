@@ -4,6 +4,7 @@ import { getViewerContext } from '../lib/auth';
 import {
   findInquiryForVendor,
   getAdminWorkspaceOverview,
+  getBuyerStats,
   getBuyerWorkspaceOverview,
   getVendorWorkspaceOverview,
   getWorkspaceInquiryThread,
@@ -21,6 +22,17 @@ export class WorkspacesController {
     try {
       const viewer = await getViewerContext(request, '/buyer');
       return reply.send(await getBuyerWorkspaceOverview(viewer));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected error';
+      return sendError(reply, request, 400, message, '/buyer');
+    }
+  }
+
+  @Get('buyer/stats')
+  async buyerStats(@Req() request: FastifyRequest, @Res() reply: FastifyReply) {
+    try {
+      const viewer = await getViewerContext(request, '/buyer');
+      return reply.send(await getBuyerStats(viewer));
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unexpected error';
       return sendError(reply, request, 400, message, '/buyer');

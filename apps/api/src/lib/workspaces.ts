@@ -102,6 +102,51 @@ async function getVendorByOrganizationId(organizationId?: string | null) {
   });
 }
 
+export async function getBuyerStats(viewer: ViewerContext) {
+  if (!viewer.user || !viewer.organization) {
+    return null;
+  }
+
+  if (!prisma) {
+    return {
+      activeInquiries: 1,
+      newMessages: 0,
+      pendingQuotes: 1,
+      closedDeals: 0,
+    };
+  }
+
+  const [activeInquiries, closedInquiries] = await Promise.all([
+    prisma.inquiry.count({
+      where: {
+        buyerOrganizationId: viewer.organization.id,
+        status: { in: ['NEW', 'ACKNOWLEDGED', 'ACTIVE'] },
+      },
+    }),
+    prisma.inquiry.count({
+      where: {
+        buyerOrganizationId: viewer.organization.id,
+        status: 'CLOSED',
+      },
+    }),
+  ]);
+
+  // For pending quotes and new messages, we need to calculate these
+  // This is a simplified version - in a full implementation you'd have:
+  // 1. Quote table with pending status
+  // 2. Message read status tracking
+  const pendingQuotes = 0; // Would count quotes with status = 'PENDING'
+  const newMessages = 0; // Would count unread messages
+  const closedDeals = closedInquiries; // Using closed inquiries as proxy for deals
+
+  return {
+    activeInquiries,
+    newMessages,
+    pendingQuotes,
+    closedDeals,
+  };
+}
+
 export async function getBuyerWorkspaceOverview(viewer: ViewerContext) {
   if (!viewer.user || !viewer.organization) {
     return null;
