@@ -4,9 +4,11 @@ import { getViewerContext } from '../lib/auth';
 import { appendInquiryMessage, createInquiry, requestWhatsAppHandoff } from '../lib/inquiries';
 import { getInquiryPathForRole, getWorkspaceInquiryThread, listRoleScopedInquiries } from '../lib/workspaces';
 import { prefersJson, sendError } from '../http';
+import { DraftInquiryService } from '../services/draft-inquiry.service';
 
 @Controller('inquiries')
 export class InquiriesController {
+  constructor(private draftInquiryService: DraftInquiryService) {}
   @Get()
   async list(@Req() request: FastifyRequest, @Res() reply: FastifyReply) {
     try {
@@ -94,6 +96,83 @@ export class InquiriesController {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unexpected error';
       const status = message === 'Authentication required' ? 401 : message === 'Forbidden' ? 403 : message === 'Inquiry not found' ? 404 : 400;
+      return sendError(reply, request, status, message, `/buyer/inquiries/${id}`);
+    }
+  }
+
+  @Post('draft')
+  async saveDraft(@Req() request: FastifyRequest, @Res() reply: FastifyReply, @Body() body: Record<string, unknown>) {
+    try {
+      const viewer = await getViewerContext(request, '/buyer/inquiries');
+      if (!viewer.isAuthenticated || !viewer.user || !viewer.organization) {
+        throw new Error('Authentication required');
+      }
+
+      const draftData = {
+        buyerOrganizationId: viewer.organization.id,
+        vendorId: body.vendorId as string,
+        requesterId: viewer.user.id,
+        subject: body.subject as string,
+        requirements: body.requirements as string,
+        draftMetadata: body.draftMetadata as any,
+      };
+
+      const draft = await this.draftInquiryService.saveDraft(draftData);
+
+      if (prefersJson(request)) {
+        return reply.send(draft);
+      }
+      return reply.redirect('/buyer/inquiries');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected error';
+      const status = message === 'Authentication required' ? 401 : message === 'Database not available' ? 503 : 400;
+      return sendError(reply, request, status, message, '/buyer/inquiries');
+    }
+  }
+
+  @Get('drafts')
+  async getUserDrafts(@Req() request: FastifyRequest, @Res() reply: FastifyReply) {
+    try {
+      const viewer = await getViewerContext(request, '/buyer/inquiries');
+      if (!viewer.isAuthenticated || !viewer.user) {
+        throw new Error('Authentication required');
+      }
+
+      const drafts = await this.draftInquiryService.getUserDrafts(viewer.user.id);
+
+      return reply.send({ items: drafts });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected error';
+      const status = message === 'Authentication required' ? 401 : message === 'Database not available' ? 503 : 400;
+      return sendError(reply, request, status, message, '/buyer/inquiries');
+    }
+  }
+
+  @Post(':id/publish')
+  async publishDraft(@Req() request: FastifyRequest, @Res() reply: FastifyReply, @Param('id') id: string) {
+    try {
+      const viewer = await getViewerContext(request, `/buyer/inquiries/${id}`);
+      if (!viewer.isAuthenticated) {
+        throw new Error('Authentication required');
+      }
+
+      const inquiry = await this.draftInquiryService.publishDraft(id);
+      const destination = getInquiryPathForRole(viewer.role, inquiry.id);
+
+      if (prefersJson(request)) {
+        return reply.send({ inquiryId: inquiry.id, destination });
+      }
+      return reply.redirect(destination);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unexpected error';
+      const status =
+        message === 'Authentication required'
+          ? 401
+          : message === 'Draft not found'
+            ? 404
+            : message === 'Database not available'
+              ? 503
+              : 400;
       return sendError(reply, request, status, message, `/buyer/inquiries/${id}`);
     }
   }

@@ -8,6 +8,7 @@ import { VendorController } from './controllers/vendor.controller';
 import { WorkspacesController } from './controllers/workspaces.controller';
 import { AdminController } from './controllers/admin.controller';
 import { WebsocketModule } from './websocket/websocket.module';
+import { DraftInquiryService } from './services/draft-inquiry.service';
 
 @Module({
   imports: [
@@ -22,6 +23,9 @@ import { WebsocketModule } from './websocket/websocket.module';
     VendorController,
     WorkspacesController,
     AdminController,
+  ],
+  providers: [
+    DraftInquiryService,
   ],
 })
 export class AppModule {}
