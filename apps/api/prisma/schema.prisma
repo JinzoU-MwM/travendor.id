@@ -123,6 +123,10 @@ model Vendor {
   rating            Float              @default(0)
   reviewCount       Int                @default(0)
   responseTime      String?
+  responseRate      Float              @default(0)
+  avgResponseHours  Float?
+  isOnline          Boolean            @default(false)
+  lastOnlineAt      DateTime?
   startingPrice     Int?
   capacity          String?
   status            VendorStatus       @default(DRAFT)
@@ -139,6 +143,7 @@ model Vendor {
 
   @@index([status, verified, premium])
   @@index([categorySlug, city])
+  @@index([responseRate])
 }
 
 model VendorProfile {
