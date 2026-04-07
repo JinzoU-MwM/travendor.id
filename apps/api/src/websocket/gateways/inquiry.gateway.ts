@@ -9,8 +9,11 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
+import { createClient } from 'redis';
 import { SocketService } from '../services/socket.service';
 import { Logger } from '@nestjs/common';
+import { RedisConfig } from '../../config/redis.config';
 
 @WebSocketGateway({
   cors: {
@@ -26,11 +29,32 @@ export class InquiryGateway
 
   private readonly logger = new Logger(InquiryGateway.name);
 
-  constructor(private readonly socketService: SocketService) {}
+  constructor(
+    private readonly socketService: SocketService,
+    private readonly redisConfig: RedisConfig,
+  ) {}
 
-  afterInit(server: Server) {
+  async afterInit(server: Server) {
+    // Setup Redis adapter for scaling
+    const redisOptions = this.redisConfig.getRedisOptions();
+    const pubClient = createClient({
+      socket: {
+        host: redisOptions.host,
+        port: redisOptions.port,
+      },
+      password: redisOptions.password,
+      database: redisOptions.db,
+    });
+
+    const subClient = pubClient.duplicate();
+
+    await pubClient.connect();
+    await subClient.connect();
+
+    server.adapter(createAdapter(pubClient, subClient));
+
     this.socketService.setServer(server);
-    this.logger.log('WebSocket Gateway initialized');
+    this.logger.log('WebSocket Gateway initialized with Redis adapter');
   }
 
   handleConnection(client: Socket) {
