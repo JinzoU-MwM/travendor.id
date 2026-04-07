@@ -8,10 +8,12 @@ import { InquiriesController } from './controllers/inquiries.controller';
 import { VendorController } from './controllers/vendor.controller';
 import { WorkspacesController } from './controllers/workspaces.controller';
 import { AdminController } from './controllers/admin.controller';
+import { RecommendationsController } from './controllers/recommendations.controller';
 import { WebsocketModule } from './websocket/websocket.module';
 import { DraftInquiryService } from './services/draft-inquiry.service';
 import { VendorReminderService } from './services/vendor-reminder.service';
 import { VendorReminderJob } from './jobs/vendor-reminder.job';
+import { RecommendationService } from './services/recommendation.service';
 
 @Module({
   imports: [
@@ -27,11 +29,13 @@ import { VendorReminderJob } from './jobs/vendor-reminder.job';
     VendorController,
     WorkspacesController,
     AdminController,
+    RecommendationsController,
   ],
   providers: [
     DraftInquiryService,
     VendorReminderService,
     VendorReminderJob,
+    RecommendationService,
   ],
 })
 export class AppModule {}
