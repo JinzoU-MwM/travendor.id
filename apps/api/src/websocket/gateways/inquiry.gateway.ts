@@ -18,6 +18,7 @@ import { TypingService } from '../services/typing.service';
 import { Logger } from '@nestjs/common';
 import { RedisConfig } from '../../config/redis.config';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
+import { RateLimitGuard } from '../guards/rate-limit.guard';
 import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
 @WebSocketGateway({
@@ -26,7 +27,7 @@ import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
     credentials: true,
   },
 })
-@UseGuards(WsAuthGuard)
+@UseGuards(WsAuthGuard, RateLimitGuard)
 @UseFilters(WsExceptionFilter)
 export class InquiryGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

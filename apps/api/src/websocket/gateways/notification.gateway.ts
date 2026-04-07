@@ -10,6 +10,7 @@ import { Server, Socket } from 'socket.io';
 import { NotificationService } from '../services/notification.service';
 import { UseGuards, UseFilters } from '@nestjs/common';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
+import { RateLimitGuard } from '../guards/rate-limit.guard';
 import { Logger } from '@nestjs/common';
 import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
@@ -20,7 +21,7 @@ import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
   },
   namespace: '/notifications',
 })
-@UseGuards(WsAuthGuard)
+@UseGuards(WsAuthGuard, RateLimitGuard)
 @UseFilters(WsExceptionFilter)
 export class NotificationGateway implements OnGatewayInit {
   @WebSocketServer()

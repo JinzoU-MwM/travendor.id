@@ -11,6 +11,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { PresenceService } from '../services/presence.service';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
+import { RateLimitGuard } from '../guards/rate-limit.guard';
 import { UseGuards, UseFilters } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
@@ -22,7 +23,7 @@ import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
   },
   namespace: '/presence',
 })
-@UseGuards(WsAuthGuard)
+@UseGuards(WsAuthGuard, RateLimitGuard)
 @UseFilters(WsExceptionFilter)
 export class PresenceGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
