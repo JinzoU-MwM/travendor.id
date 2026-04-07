@@ -376,3 +376,30 @@ model Notification {
   @@index([createdAt])
 }
 
+model UserInteraction {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // view, inquiry, favorite, deal
+  targetType  String   // vendor, inquiry
+  targetId    String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([targetType, targetId])
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  userId      String
+  vendorId    String
+  reason      String
+  confidence  Float
+  clicked     Boolean  @default(false)
+  converted   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, clicked])
+  @@index([userId, createdAt])
+}
+
