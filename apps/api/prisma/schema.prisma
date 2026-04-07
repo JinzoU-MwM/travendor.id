@@ -210,6 +210,9 @@ model Inquiry {
   subject             String
   requirements        String
   status              InquiryStatus @default(NEW)
+  isDraft             Boolean       @default(false)
+  draftMetadata       Json?
+  lastSavedAt         DateTime      @default(now())
   lastMessageAt       DateTime      @default(now())
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
@@ -224,6 +227,7 @@ model Inquiry {
 
   @@index([buyerOrganizationId, status])
   @@index([vendorId, status, lastMessageAt])
+  @@index([requesterId, isDraft])
 }
 
 model InquiryMessage {
