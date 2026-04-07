@@ -14,6 +14,7 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
 import { SocketService } from '../services/socket.service';
 import { MessageService } from '../services/message.service';
+import { TypingService } from '../services/typing.service';
 import { Logger } from '@nestjs/common';
 import { RedisConfig } from '../../config/redis.config';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
@@ -37,6 +38,7 @@ export class InquiryGateway
     private readonly socketService: SocketService,
     private readonly redisConfig: RedisConfig,
     private readonly messageService: MessageService,
+    private readonly typingService: TypingService,
   ) {}
 
   async afterInit(server: Server) {
@@ -180,5 +182,25 @@ export class InquiryGateway
     } catch (error) {
       this.logger.error('Failed to get message history', error instanceof Error ? error.stack : String(error));
     }
+  }
+
+  @SubscribeMessage('typing:start')
+  handleTypingStart(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { inquiryId: string },
+  ) {
+    const user = client.data.user;
+    this.typingService.setTyping(data.inquiryId, user.id);
+    return { event: 'typing:started', data: { userId: user.id } };
+  }
+
+  @SubscribeMessage('typing:stop')
+  handleTypingStop(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { inquiryId: string },
+  ) {
+    const user = client.data.user;
+    this.typingService.removeTyping(data.inquiryId, user.id);
+    return { event: 'typing:stopped', data: { userId: user.id } };
   }
 }
