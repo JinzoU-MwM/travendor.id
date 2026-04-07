@@ -79,7 +79,8 @@ model User {
   lastName           String?
   memberships        Membership[]
   requestedInquiries Inquiry[]          @relation("InquiryRequester")
-  messages           InquiryMessage[]
+  messages           InquiryMessage[]   @relation("InquiryMessages")
+  sentMessages       Message[]          @relation("SentMessages")
   auditLogs          AuditLog[]         @relation("AuditActor")
   decisions          VerificationCase[] @relation("VerificationDecider")
   moderatedReviews   Review[]           @relation("ReviewModerator")
@@ -215,6 +216,7 @@ model Inquiry {
   vendor              Vendor        @relation("VendorInquiries", fields: [vendorId], references: [id], onDelete: Cascade)
   requester           User          @relation("InquiryRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   messages            InquiryMessage[]
+  chatMessages        Message[]
   handoffs            ContactHandoff[]
   reviews             Review[]
 
@@ -231,9 +233,29 @@ model InquiryMessage {
   createdAt  DateTime       @default(now())
 
   inquiry    Inquiry        @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author     User           @relation("InquiryMessages", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([inquiryId, createdAt])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  inquiryId   String
+  senderId    String
+  content     String   @db.Text
+  type        String   @default("text") // text, system, file
+  metadata    Json?
+  read        Boolean  @default(false)
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  inquiry     Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId])
+  @@index([senderId])
+  @@index([createdAt])
 }
 
 model ContactHandoff {

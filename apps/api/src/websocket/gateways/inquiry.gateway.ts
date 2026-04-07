@@ -13,6 +13,7 @@ import { Server, Socket } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
 import { SocketService } from '../services/socket.service';
+import { MessageService } from '../services/message.service';
 import { Logger } from '@nestjs/common';
 import { RedisConfig } from '../../config/redis.config';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
@@ -35,6 +36,7 @@ export class InquiryGateway
   constructor(
     private readonly socketService: SocketService,
     private readonly redisConfig: RedisConfig,
+    private readonly messageService: MessageService,
   ) {}
 
   async afterInit(server: Server) {
@@ -102,7 +104,7 @@ export class InquiryGateway
   }
 
   @SubscribeMessage('message:send')
-  handleMessageSend(
+  async handleMessageSend(
     @ConnectedSocket() client: Socket,
     @MessageBody() data: {
       inquiryId: string;
@@ -111,16 +113,72 @@ export class InquiryGateway
   ) {
     const user = client.data.user;
 
-    const message = {
-      id: `msg_${Date.now()}`,
-      inquiryId: data.inquiryId,
-      userId: user.id,
-      content: data.content,
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      // Save message to database
+      const message = await this.messageService.createMessage({
+        inquiryId: data.inquiryId,
+        senderId: user.id,
+        content: data.content,
+        type: 'text',
+      });
 
-    this.socketService.emitToInquiry(data.inquiryId, 'message:new', message);
+      // Broadcast to inquiry room
+      this.socketService.emitToInquiry(
+        data.inquiryId,
+        'message:new',
+        message,
+      );
 
-    return { event: 'message:sent', data: message };
+      return { event: 'message:sent', data: message };
+    } catch (error) {
+      this.logger.error('Failed to send message', error instanceof Error ? error.stack : String(error));
+      client.emit('error', {
+        message: 'Failed to send message',
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  @SubscribeMessage('message:read')
+  async handleMessageRead(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { messageId: string },
+  ) {
+    const user = client.data.user;
+
+    try {
+      const message = await this.messageService.markMessageAsRead(
+        data.messageId,
+        user.id,
+      );
+
+      // Notify sender that message was read
+      this.socketService.emitToUser(
+        message.senderId,
+        'message:read',
+        { messageId: message.id, readerId: user.id },
+      );
+
+      return { event: 'message:read', data: message };
+    } catch (error) {
+      this.logger.error('Failed to mark message as read', error instanceof Error ? error.stack : String(error));
+    }
+  }
+
+  @SubscribeMessage('messages:history')
+  async handleGetHistory(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { inquiryId: string; limit?: number },
+  ) {
+    try {
+      const messages = await this.messageService.getInquiryMessages(
+        data.inquiryId,
+        data.limit,
+      );
+
+      client.emit('messages:history', { messages });
+    } catch (error) {
+      this.logger.error('Failed to get message history', error instanceof Error ? error.stack : String(error));
+    }
   }
 }
