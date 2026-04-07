@@ -8,9 +8,10 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { NotificationService } from '../services/notification.service';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, UseFilters } from '@nestjs/common';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
 import { Logger } from '@nestjs/common';
+import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
 @WebSocketGateway({
   cors: {
@@ -20,6 +21,7 @@ import { Logger } from '@nestjs/common';
   namespace: '/notifications',
 })
 @UseGuards(WsAuthGuard)
+@UseFilters(WsExceptionFilter)
 export class NotificationGateway implements OnGatewayInit {
   @WebSocketServer()
   server!: Server;

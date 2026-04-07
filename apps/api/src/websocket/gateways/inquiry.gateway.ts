@@ -8,7 +8,7 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, UseFilters } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
@@ -18,6 +18,7 @@ import { TypingService } from '../services/typing.service';
 import { Logger } from '@nestjs/common';
 import { RedisConfig } from '../../config/redis.config';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
+import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
 @WebSocketGateway({
   cors: {
@@ -26,6 +27,7 @@ import { WsAuthGuard } from '../guards/ws-auth.guard';
   },
 })
 @UseGuards(WsAuthGuard)
+@UseFilters(WsExceptionFilter)
 export class InquiryGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {

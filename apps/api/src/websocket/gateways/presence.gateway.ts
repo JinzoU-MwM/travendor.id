@@ -11,8 +11,9 @@ import {
 import { Server, Socket } from 'socket.io';
 import { PresenceService } from '../services/presence.service';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, UseFilters } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
+import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
 @WebSocketGateway({
   cors: {
@@ -22,6 +23,7 @@ import { Logger } from '@nestjs/common';
   namespace: '/presence',
 })
 @UseGuards(WsAuthGuard)
+@UseFilters(WsExceptionFilter)
 export class PresenceGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {

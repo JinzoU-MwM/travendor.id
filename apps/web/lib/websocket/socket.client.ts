@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import type { SocketEvents } from './types';
+import { wsErrorHandler } from './error-handler';
 
 class SocketClientClass {
   private static instance: SocketClientClass;
@@ -39,6 +40,8 @@ class SocketClientClass {
   private setupEventListeners(): void {
     if (!this.socket) return;
 
+    wsErrorHandler.setupErrorHandling(this.socket);
+
     this.socket.on('connect', () => {
       console.log('Connected to WebSocket server');
       this.reconnectAttempts = 0;
@@ -46,15 +49,6 @@ class SocketClientClass {
 
     this.socket.on('disconnect', (reason) => {
       console.log('Disconnected from WebSocket server:', reason);
-    });
-
-    this.socket.on('connect_error', (error) => {
-      console.error('Connection error:', error);
-      this.reconnectAttempts++;
-
-      if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-        console.error('Max reconnection attempts reached');
-      }
     });
   }
 

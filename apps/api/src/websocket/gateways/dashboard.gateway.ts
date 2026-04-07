@@ -7,9 +7,10 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { DashboardService } from '../services/dashboard.service';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, UseFilters } from '@nestjs/common';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
 import { Logger } from '@nestjs/common';
+import { WsExceptionFilter } from '../exceptions/ws-exception.filter';
 
 @WebSocketGateway({
   cors: {
@@ -19,6 +20,7 @@ import { Logger } from '@nestjs/common';
   namespace: '/dashboard',
 })
 @UseGuards(WsAuthGuard)
+@UseFilters(WsExceptionFilter)
 export class DashboardGateway implements OnGatewayInit {
   @WebSocketServer()
   server!: Server;
